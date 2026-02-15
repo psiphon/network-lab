@@ -37,8 +37,15 @@ async def status():
 
 @app.get("/api/devices")
 async def devices():
-    leases = kea.list_leases()
-    return {"leases": leases}
+    leases_res = kea.list_leases()
+    # If kea returned an error, return empty list
+    if isinstance(leases_res, dict) and "error" in leases_res:
+        return []
+    if isinstance(leases_res, dict) and "leases" in leases_res:
+        return leases_res["leases"]
+    if isinstance(leases_res, list):
+        return leases_res
+    return []
 
 
 @app.post("/api/dhcp/reserve")

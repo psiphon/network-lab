@@ -20,4 +20,6 @@ def test_devices_endpoint(monkeypatch):
     r = client.get('/api/devices')
     assert r.status_code == 200
     body = r.json()
-    assert 'leases' in body
+    # Expect a list of leases
+    assert isinstance(body, list)
+    assert len(body) > 0
