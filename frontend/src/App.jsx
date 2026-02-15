@@ -198,7 +198,7 @@ function DeviceList({showSnack, setLastAction}){
   return (
     <div>
       <ul style={{paddingLeft:18}}>
-        {Array.isArray(devices) ? devices.map(d=> (
+        {Array.isArray(devices) && devices.map(d=> (
           <li key={d.id} style={{marginBottom:6}}>
             <strong>{d.hostname}</strong> <small style={{color:'#666'}}>{d.mac} • {d.ip}</small>
             <div style={{marginTop:4}}>
