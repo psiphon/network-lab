@@ -1,0 +1,19 @@
+{
+  "name": "kea",
+  "description": "Kea DHCP management plugin (local)",
+  "actions": [
+    {
+      "name": "reserve",
+      "description": "Create a static DHCP reservation",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "mac": { "type": "string" },
+          "ip": { "type": "string" },
+          "hostname": { "type": "string" }
+        },
+        "required": ["mac", "ip", "hostname"]
+      }
+    }
+  ]
+}

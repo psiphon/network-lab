@@ -1,0 +1,29 @@
+{
+  "name": "pihole",
+  "description": "Pi-hole DNS management plugin (local)",
+  "actions": [
+    {
+      "name": "add_record",
+      "description": "Add or update an A record",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "hostname": { "type": "string" },
+          "ip": { "type": "string" }
+        },
+        "required": ["hostname", "ip"]
+      }
+    },
+    {
+      "name": "delete_record",
+      "description": "Delete a DNS record by hostname",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "hostname": { "type": "string" }
+        },
+        "required": ["hostname"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+[Unit]
+Description=Home Lab logs backup
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/home-lab/scripts/backup_logs.sh
