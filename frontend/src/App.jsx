@@ -1,10 +1,22 @@
 import React, { useEffect, useState } from 'react';
+const theme = {bg:'#f6f8fb', text:'#0f1724', muted:'#6b7280', primary:'#0b63ff', card:'#ffffff', border:'#e6eaf0', accent:'#06b6d4', snackBg:'#0f1724'};
 
 export default function App(){
   const [status, setStatus] = useState(null);
   const [snack, setSnack] = useState(null);
   const [lastAction, setLastAction] = useState(null);
   const [apiKey, setApiKey] = useState(()=> (typeof window !== 'undefined' ? localStorage.getItem('admin_api_key') : '') || '');
+
+  // UI tabs state
+  const [tab, setTab] = useState('System');
+  const tabButtonStyle = (name)=>({
+    padding:'8px 12px',
+    borderRadius:8,
+    border:`1px solid ${tab===name ? theme.primary : 'transparent'}`,
+    background: tab===name ? theme.primary : 'transparent',
+    color: tab===name ? '#fff' : theme.text,
+    cursor:'pointer'
+  });
 
   useEffect(()=>{
     fetch('/api/status').then(r=>r.json()).then(setStatus).catch(()=>setStatus({error:true}));
@@ -35,49 +47,74 @@ export default function App(){
   }
 
   return (
-    <div style={{padding:12,fontFamily:'Inter, sans-serif', maxWidth:1100, margin:'0 auto'}}>
-      <h1>Home Lab Dashboard</h1>
-      <div style={{margin:'8px 0 16px 0', display:'flex', gap:8, alignItems:'center'}}>
-        <input aria-label="admin-api-key" placeholder="Admin API key (for orchestration/chat)" value={apiKey} onChange={e=>setApiKey(e.target.value)} style={{padding:6}} />
-        <small style={{color:'#666'}}>Saved to localStorage</small>
+    <div style={{padding:20,fontFamily:'Inter, sans-serif', maxWidth:1100, margin:'0 auto', background: theme.bg, color: theme.text, minHeight: '100vh'}}>
+      <h1 style={{marginTop:0}}>Home Lab Dashboard</h1>
+      <div style={{margin:'8px 0 16px 0', display:'flex', gap:8, alignItems:'center', flexWrap:'wrap'}}>
+        <input aria-label="admin-api-key" placeholder="Admin API key (for orchestration/chat)" value={apiKey} onChange={e=>setApiKey(e.target.value)} style={{padding:8, borderRadius:6, border:`1px solid ${theme.border}`}} />
+        <small style={{color:theme.muted}}>Saved to localStorage</small>
       </div>
-      <div style={{display:'flex', flexWrap:'wrap', gap:12}}>
-        <div style={{flex:'1 1 320px', minWidth:300}}>
-          <section style={panelStyle()}>
-            <h2>System</h2>
-            <pre style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(status,null,2)}</pre>
-          </section>
-          <section style={panelStyle()}>
-            <h2>Devices & Reservations</h2>
-            <DeviceList showSnack={showSnack} setLastAction={setLastAction} />
-            <ReservationsForm showSnack={showSnack} setLastAction={setLastAction} />
-          </section>
-        </div>
 
-        <div style={{flex:'1 1 420px', minWidth:320}}>
-          <section style={panelStyle()}>
-            <h2>Chat Assistant</h2>
-            <ChatPanel showSnack={showSnack} setLastAction={setLastAction} />
-          </section>
-          <section style={panelStyle()}>
-            <h2>DNS Table</h2>
-            <DnsTable showSnack={showSnack} setLastAction={setLastAction} />
-          </section>
-        </div>
+      <div style={{display:'flex', gap:8, marginBottom:16}}>
+        <button onClick={()=>setTab('System')} style={tabButtonStyle('System')}>System</button>
+        <button onClick={()=>setTab('Devices')} style={tabButtonStyle('Devices')}>Devices</button>
+        <button onClick={()=>setTab('Chat')} style={tabButtonStyle('Chat')}>Chat</button>
+        <button onClick={()=>setTab('DNS')} style={tabButtonStyle('DNS')}>DNS</button>
+      </div>
+
+      <div style={{display:'flex', gap:12, flexWrap:'wrap'}}>
+        {tab === 'System' && (
+          <div style={{flex:'1 1 100%'}}>
+            <section style={panelStyle()}>
+              <h2>System</h2>
+              <pre style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(status,null,2)}</pre>
+            </section>
+          </div>
+        )}
+
+        {tab === 'Devices' && (
+          <div style={{flex:'1 1 100%'}}>
+            <section style={panelStyle()}>
+              <h2>Devices</h2>
+              <DeviceList showSnack={showSnack} setLastAction={setLastAction} />
+            </section>
+            <section style={{...panelStyle(), marginTop:12}}>
+              <h2>Reservations</h2>
+              <ReservationsForm showSnack={showSnack} setLastAction={setLastAction} />
+            </section>
+          </div>
+        )}
+
+        {tab === 'Chat' && (
+          <div style={{flex:'1 1 100%'}}>
+            <section style={panelStyle()}>
+              <h2>Chat Assistant</h2>
+              <ChatPanel showSnack={showSnack} setLastAction={setLastAction} />
+            </section>
+          </div>
+        )}
+
+        {tab === 'DNS' && (
+          <div style={{flex:'1 1 100%'}}>
+            <section style={panelStyle()}>
+              <h2>DNS Table</h2>
+              <DnsTable showSnack={showSnack} setLastAction={setLastAction} />
+            </section>
+          </div>
+        )}
       </div>
 
       {snack && (
-        <div style={{position:'fixed', right:16, bottom:16, background:'#222', color:'#fff', padding:'10px 14px', borderRadius:8}}>
+        <div style={{position:'fixed', right:16, bottom:16, background:theme.snackBg, color:'#fff', padding:'10px 14px', borderRadius:8, boxShadow:'0 6px 24px rgba(2,6,23,0.35)'}}>
           <span style={{marginRight:12}}>{snack.msg}</span>
-          {snack.action && <button onClick={snack.action} style={{background:'#fff',border:'none',padding:'6px',borderRadius:4}}>Action</button>}
-          <button onClick={undoLast} style={{marginLeft:8, background:'#444',color:'#fff',border:'none',padding:'6px',borderRadius:4}}>Undo</button>
+          {snack.action && <button onClick={snack.action} style={{background:theme.card,border:'none',padding:'6px',borderRadius:4}}>Action</button>}
+          <button onClick={undoLast} style={{marginLeft:8, background:theme.primary,color:'#fff',border:'none',padding:'6px',borderRadius:4}}>Undo</button>
         </div>
       )}
     </div>
   )
 }
 
-const panelStyle = ()=>({border:'1px solid #e6e6e6', padding:12, borderRadius:8, background:'#fff', boxShadow:'0 1px 2px rgba(0,0,0,0.03)'});
+const panelStyle = ()=>({border:`1px solid ${theme.border}`, padding:16, borderRadius:10, background:theme.card, boxShadow:'0 8px 24px rgba(15,23,36,0.06)'});
 
 function ChatPanel({showSnack, setLastAction}){
   const [input, setInput] = React.useState('');
