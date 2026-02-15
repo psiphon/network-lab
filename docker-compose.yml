@@ -15,7 +15,10 @@ services:
   pihole:
     image: pihole/pihole:latest
     container_name: pihole
-    network_mode: "host"
+    ports:
+      - "53535:53/tcp"
+      - "53535:53/udp"
+      - "8080:80"
     env_file:
       - ./infrastructure/.env
     environment:
@@ -31,7 +34,7 @@ services:
     build: ./backend
     container_name: home-lab-backend
     ports:
-      - "127.0.0.1:8000:8000"
+      - "0.0.0.0:8000:8000"
     volumes:
       - ./backend:/app
       - ./infrastructure/logs:/var/log/home_lab
@@ -44,28 +47,22 @@ services:
     build: ./frontend
     container_name: home-lab-frontend
     ports:
-      - "127.0.0.1:3000:3000"
+      - "0.0.0.0:3000:3000"
     volumes:
       - ./frontend:/usr/src/app
+      - /usr/src/app/node_modules
     restart: unless-stopped
 
   ml-llm:
     image: ghcr.io/huggingface/text-generation-inference:latest
     container_name: ml-llm
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - capabilities: [gpu]
+    gpus: all
     ports:
-      - "127.0.0.1:8001:8000"
+      - "0.0.0.0:8001:8000"
     volumes:
       - ./models:/models
       - ./infrastructure/logs:/var/log/home_lab
     environment:
-      - NVIDIA_VISIBLE_DEVICES=none
-      - CUDA_VISIBLE_DEVICES=
+      - NVIDIA_VISIBLE_DEVICES=all
     restart: unless-stopped
 
-# Note: Kea and Pi-hole require host networking to operate as authoritative DHCP/DNS.
-# This compose is a starter; adjust images, versions and GPU runtime as needed on Ubuntu host.

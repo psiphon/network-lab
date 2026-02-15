@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from app.middleware.audit import AuditMiddleware
 from app.middleware.rate_limit import RateLimitMiddleware
@@ -25,8 +25,8 @@ app.add_middleware(
 KEA_URL = os.getenv("KEA_REST_URL", "http://127.0.0.1:8080")
 kea = KeaClient(base_url=KEA_URL)
 
-app.include_router(orchestrator_router, prefix="/api/orchestrate", tags=["orchestrator"], dependencies=[require_api_key])
-app.include_router(chat_router, prefix="/api/chat", tags=["chat"], dependencies=[require_api_key])
+app.include_router(orchestrator_router, prefix="/api/orchestrate", tags=["orchestrator"], dependencies=[Depends(require_api_key)])
+app.include_router(chat_router, prefix="/api/chat", tags=["chat"], dependencies=[Depends(require_api_key)])
 app.include_router(metrics_router, prefix="/", tags=["metrics"]) 
 
 
