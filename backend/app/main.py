@@ -27,7 +27,7 @@ kea = KeaClient(base_url=KEA_URL)
 
 app.include_router(orchestrator_router, prefix="/api/orchestrate", tags=["orchestrator"], dependencies=[Depends(require_api_key)])
 app.include_router(chat_router, prefix="/api/chat", tags=["chat"], dependencies=[Depends(require_api_key)])
-app.include_router(metrics_router, prefix="/", tags=["metrics"]) 
+app.include_router(metrics_router, prefix="", tags=["metrics"]) 
 
 
 @app.get("/api/status")
