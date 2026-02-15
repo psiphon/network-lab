@@ -267,7 +267,7 @@ function DnsTable({showSnack, setLastAction}){
           <tr><th style={th}>Name</th><th style={th}>Type</th><th style={th}>Value</th><th style={th}>Actions</th></tr>
         </thead>
         <tbody>
-          {entries.map(en=> (
+          {Array.isArray(entries) && entries.map(en=> (
             <tr key={en.name}>
               <td style={td}>{en.name}</td>
               <td style={td}>{en.type}</td>
