@@ -50,7 +50,7 @@ services:
     restart: unless-stopped
 
   ml-llm:
-    image: ghcr.io/text-generation-inference:latest
+    image: ghcr.io/huggingface/text-generation-inference:latest
     container_name: ml-llm
     deploy:
       resources:
