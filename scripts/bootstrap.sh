@@ -1,30 +1,4 @@
-#!/usr/bin/env bash
-set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DRY_RUN=0
-YES=0
-
-while [[ "$#" -gt 0 ]]; do
-  case "$1" in
-    --dry-run) DRY_RUN=1; shift;;
-    --yes) YES=1; shift;;
-    *) shift;;
-  esac
-done
-
-echo "Bootstrapping home-lab on host: $ROOT"
-
-if [ "$DRY_RUN" -eq 1 ]; then
-  echo "Dry run: no changes will be made";
-fi
-
-if [ "$EUID" -ne 0 ]; then
-  echo "This script must be run as root" >&2
-  exit 1
-fi
-
-if [ -f /etc/os-release ]; then
   #!/usr/bin/env bash
   set -euo pipefail
 
@@ -171,7 +145,7 @@ if [ -f /etc/os-release ]; then
 
   [Install]
   WantedBy=multi-user.target
-  EOF
+EOF
     systemctl daemon-reload
     systemctl enable --now home-lab.service || true
 
