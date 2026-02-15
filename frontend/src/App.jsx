@@ -179,7 +179,7 @@ function ChatPanel({showSnack, setLastAction}){
 
 function DeviceList({showSnack, setLastAction}){
   const [devices, setDevices] = React.useState([]);
-  useEffect(()=>{ fetch('/api/devices').then(r=>r.json()).then(data=> setDevices(Array.isArray(data) ? data : (data && data.leases ? data.leases : []))).catch(()=>setDevices([])); },[]);
+  useEffect(()=>{ fetch('/api/devices').then(r=>r.json()).then(data=> setDevices(Array.isArray(data) ? data : (data && Array.isArray(data.leases) ? data.leases : []))).catch(()=>setDevices([])); },[]);
 
   const removeDevice = async (id)=>{
     if(!confirm('Remove device? This will delete any reservation.')) return;
