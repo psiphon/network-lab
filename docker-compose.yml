@@ -1,7 +1,7 @@
 version: '3.8'
 services:
   kea:
-    image: iscproject/kea:latest
+    image: tr3g0r/kea-dhcp:latest
     container_name: kea
     network_mode: "host"
     volumes:
@@ -63,7 +63,8 @@ services:
       - ./models:/models
       - ./infrastructure/logs:/var/log/home_lab
     environment:
-      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_VISIBLE_DEVICES=none
+      - CUDA_VISIBLE_DEVICES=
     restart: unless-stopped
 
 # Note: Kea and Pi-hole require host networking to operate as authoritative DHCP/DNS.
