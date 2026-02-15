@@ -64,5 +64,6 @@ services:
       - ./infrastructure/logs:/var/log/home_lab
     environment:
       - NVIDIA_VISIBLE_DEVICES=all
+      - CUDA_VISIBLE_DEVICES=
     restart: unless-stopped
 
