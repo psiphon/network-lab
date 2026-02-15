@@ -4,10 +4,16 @@ export default function App(){
   const [status, setStatus] = useState(null);
   const [snack, setSnack] = useState(null);
   const [lastAction, setLastAction] = useState(null);
+  const [apiKey, setApiKey] = useState(()=> (typeof window !== 'undefined' ? localStorage.getItem('admin_api_key') : '') || '');
 
   useEffect(()=>{
     fetch('/api/status').then(r=>r.json()).then(setStatus).catch(()=>setStatus({error:true}));
   },[])
+
+  useEffect(()=>{
+    // persist admin API key to localStorage
+    try{ if(typeof window !== 'undefined') localStorage.setItem('admin_api_key', apiKey); }catch(e){}
+  },[apiKey]);
 
   const showSnack = (msg, action)=>{
     setSnack({msg, action});
@@ -31,6 +37,10 @@ export default function App(){
   return (
     <div style={{padding:12,fontFamily:'Inter, sans-serif', maxWidth:1100, margin:'0 auto'}}>
       <h1>Home Lab Dashboard</h1>
+      <div style={{margin:'8px 0 16px 0', display:'flex', gap:8, alignItems:'center'}}>
+        <input aria-label="admin-api-key" placeholder="Admin API key (for orchestration/chat)" value={apiKey} onChange={e=>setApiKey(e.target.value)} style={{padding:6}} />
+        <small style={{color:'#666'}}>Saved to localStorage</small>
+      </div>
       <div style={{display:'flex', flexWrap:'wrap', gap:12}}>
         <div style={{flex:'1 1 320px', minWidth:300}}>
           <section style={panelStyle()}>
@@ -111,7 +121,7 @@ function ChatPanel({showSnack, setLastAction}){
     try{
       const resp = await fetch('/api/chat/', {
         method: 'POST',
-        headers: {'Content-Type':'application/json'},
+        headers: {'Content-Type':'application/json', ...getXApiKeyHeader()},
         body: JSON.stringify({text: input, actor: 'web'})
       });
 
@@ -209,7 +219,7 @@ function ReservationsForm({showSnack, setLastAction}){
   const add = async ()=>{
     if(!mac || !ip) return setShowSnackLocal(showSnack, 'MAC and IP required');
     try{
-      const r = await fetch('/api/reservations', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({mac, ip, hostname: host})});
+      const r = await fetch('/api/dhcp/reserve', {method:'POST', headers:{'Content-Type':'application/json', ...getXApiKeyHeader()}, body: JSON.stringify({hostname: host, mac, ip})});
       if(r.ok){
         setShowSnackLocal(showSnack, 'Reservation added');
         setLastAction({type:'add-reservation', mac, ip, hostname: host});
@@ -275,4 +285,13 @@ const th = {textAlign:'left', borderBottom:'1px solid #eee', padding:'6px 8px'};
 const td = {padding:'6px 8px', borderBottom:'1px solid #fafafa'};
 
 function setShowSnackLocal(showSnack, msg){ if(typeof showSnack === 'function') showSnack(msg); }
+
+function getXApiKeyHeader(){
+  try{
+    const key = (typeof window !== 'undefined' && (localStorage.getItem('admin_api_key') || localStorage.getItem('apiKey'))) || '';
+    return key ? {'x-api-key': key} : {};
+  }catch(e){
+    return {};
+  }
+}
 
