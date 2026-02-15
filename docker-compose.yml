@@ -56,7 +56,6 @@ services:
   ml-llm:
     image: ghcr.io/huggingface/text-generation-inference:latest
     container_name: ml-llm
-    gpus: all
     ports:
       - "0.0.0.0:8001:8000"
     volumes:
