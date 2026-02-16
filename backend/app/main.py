@@ -65,6 +65,9 @@ async def reserve(payload: dict):
         if k not in payload:
             raise HTTPException(status_code=400, detail=f"missing {k}")
     res = kea.reserve_static_lease(payload["mac"], payload["ip"], payload["hostname"])
+    # If Kea client returned an error (for example an HTML page from a misconfigured endpoint like Pi-hole), surface a 502
+    if isinstance(res, dict) and "error" in res:
+        raise HTTPException(status_code=502, detail=str(res["error"]))
     return {"result": res}
 
 # Pi-hole client (used for DNS record management)
