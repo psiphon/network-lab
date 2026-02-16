@@ -20,6 +20,9 @@ class DummyClient:
     def post(self, *args, **kwargs):
         return DummyResponse(200, {"ok": True})
 
+    def get(self, *args, **kwargs):
+        return DummyResponse(200, {"ok": True})
+
 httpx.Client = DummyClient
 sys.modules['httpx'] = httpx
 

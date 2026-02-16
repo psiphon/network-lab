@@ -27,7 +27,7 @@ class PiholeClient:
         if self.api_token:
             params['token'] = self.api_token
         try:
-            r = self.client.post(self._endpoint('/admin/api.php'), data=params)
+            r = self.client.get(self._endpoint('/admin/api.php'), params=params)
             try:
                 with open(LOG_PATH, 'a', encoding='utf-8') as f:
                     f.write(json.dumps({"action": "add_a_record", "params": params, "status": r.status_code}) + "\n")
@@ -47,7 +47,7 @@ class PiholeClient:
         if self.api_token:
             params['token'] = self.api_token
         try:
-            r = self.client.post(self._endpoint('/admin/api.php'), data=params)
+            r = self.client.get(self._endpoint('/admin/api.php'), params=params)
             try:
                 with open(LOG_PATH, 'a', encoding='utf-8') as f:
                     f.write(json.dumps({"action": "delete_record", "params": params, "status": r.status_code}) + "\n")
