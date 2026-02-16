@@ -13,9 +13,9 @@
     "rebind-timer": 1200,
     "subnet4": [
       {
-        "subnet": "10.0.0.0/24",
-        "pools": [ { "pool": "10.0.0.100 - 10.0.0.200" } ],
-        "option-data": [ { "name": "routers", "data": "10.0.0.1" } ]
+        "subnet": "192.168.3.0/24",
+        "pools": [ { "pool": "192.168.3.100 - 192.168.3.200" } ],
+        "option-data": [ { "name": "routers", "data": "192.168.3.1" } ]
       }
     ],
     "control-socket": {
