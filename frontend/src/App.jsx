@@ -7,8 +7,27 @@ export default function App(){
   const [lastAction, setLastAction] = useState(null);
   const [apiKey, setApiKey] = useState(()=> (typeof window !== 'undefined' ? localStorage.getItem('admin_api_key') : '') || '');
 
-  // UI tabs state
-  const [tab, setTab] = useState('System');
+  // UI tabs state (synced to URL query param 'tab')
+  const getInitialTab = ()=>{
+    try{ const p = new URLSearchParams(window.location.search); const t = p.get('tab'); return t || 'System'; }catch(e){ return 'System'; }
+  };
+  const [tab, setTab] = useState(getInitialTab);
+  const selectTab = (name)=>{
+    setTab(name);
+    try{
+      const p = new URLSearchParams(window.location.search);
+      p.set('tab', name);
+      const newUrl = window.location.pathname + (p.toString() ? '?' + p.toString() : '');
+      window.history.replaceState({}, '', newUrl);
+    }catch(e){}
+  };
+  useEffect(()=>{
+    const onPop = ()=>{ try{ const p = new URLSearchParams(window.location.search); const t = p.get('tab'); if(t) setTab(t);}catch(e){} };
+    window.addEventListener('popstate', onPop);
+    return ()=> window.removeEventListener('popstate', onPop);
+  },[]);
+  const [showReservationForm, setShowReservationForm] = useState(false);
+
   const tabButtonStyle = (name)=>({
     padding:'8px 12px',
     borderRadius:8,
@@ -55,10 +74,10 @@ export default function App(){
       </div>
 
       <div style={{display:'flex', gap:8, marginBottom:16}}>
-        <button onClick={()=>setTab('System')} style={tabButtonStyle('System')}>System</button>
-        <button onClick={()=>setTab('Devices')} style={tabButtonStyle('Devices')}>Devices</button>
-        <button onClick={()=>setTab('Chat')} style={tabButtonStyle('Chat')}>Chat</button>
-        <button onClick={()=>setTab('DNS')} style={tabButtonStyle('DNS')}>DNS</button>
+        <button onClick={()=>selectTab('System')} style={tabButtonStyle('System')}>System</button>
+        <button onClick={()=>selectTab('Devices')} style={tabButtonStyle('Devices')}>Devices</button>
+        <button onClick={()=>selectTab('Chat')} style={tabButtonStyle('Chat')}>Chat</button>
+        <button onClick={()=>selectTab('DNS')} style={tabButtonStyle('DNS')}>DNS</button>
       </div>
 
       <div style={{display:'flex', gap:12, flexWrap:'wrap'}}>
@@ -74,12 +93,23 @@ export default function App(){
         {tab === 'Devices' && (
           <div style={{flex:'1 1 100%'}}>
             <section style={panelStyle()}>
-              <h2>Devices</h2>
-              <DeviceList showSnack={showSnack} setLastAction={setLastAction} />
-            </section>
-            <section style={{...panelStyle(), marginTop:12}}>
-              <h2>Reservations</h2>
-              <ReservationsForm showSnack={showSnack} setLastAction={setLastAction} />
+              <div style={{display:'flex', justifyContent:'space-between', alignItems:'center'}}>
+                <h2 style={{margin:0}}>Devices</h2>
+                <div>
+                  <button onClick={()=>setShowReservationForm(s=>!s)} style={{marginRight:8}}>{showReservationForm ? 'Cancel' : 'Add'}</button>
+                </div>
+              </div>
+              <div style={{marginTop:8}}>
+                <DeviceList showSnack={showSnack} setLastAction={setLastAction} />
+              </div>
+              {showReservationForm && (
+                <div style={{marginTop:12}}>
+                  <section style={{...panelStyle(), padding:12}}>
+                    <h3 style={{marginTop:0}}>New Reservation</h3>
+                    <ReservationsForm showSnack={showSnack} setLastAction={setLastAction} />
+                  </section>
+                </div>
+              )}
             </section>
           </div>
         )}
@@ -234,28 +264,30 @@ function DeviceList({showSnack, setLastAction}){
   }
 
   return (
-    <div>
-      <table style={{width:'100%', borderCollapse:'collapse'}}>
-        <thead>
-          <tr><th style={th}>Hostname</th><th style={th}>MAC</th><th style={th}>IP</th><th style={th}>Actions</th></tr>
-        </thead>
-        <tbody>
-          {Array.isArray(devices) && devices.map(d=> {
-            const mac = d['hw-address'] || d.mac || d.id || '';
-            const ip = d['ip-address'] || d.ip || '';
-            const hostname = d.hostname || d.name || '';
-            const key = mac || ip || hostname;
-            return (
-              <tr key={key}>
-                <td style={td}>{hostname}</td>
-                <td style={td}>{mac}</td>
-                <td style={td}>{ip}</td>
-                <td style={td}><button onClick={()=>removeDevice(mac || ip)} style={{color:'#c00'}}>Delete</button></td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+    <div style={{maxHeight:'50vh', overflowY:'auto'}}>
+      <div style={{overflowX:'auto'}}>
+        <table style={{width:'100%', borderCollapse:'collapse', minWidth:520}}>
+          <thead>
+            <tr><th style={th}>Hostname</th><th style={th}>MAC</th><th style={th}>IP</th><th style={th}>Actions</th></tr>
+          </thead>
+          <tbody>
+            {Array.isArray(devices) && devices.map(d=> {
+              const mac = d['hw-address'] || d.mac || d.id || '';
+              const ip = d['ip-address'] || d.ip || '';
+              const hostname = d.hostname || d.name || '';
+              const key = mac || ip || hostname;
+              return (
+                <tr key={key}>
+                  <td style={td}>{hostname}</td>
+                  <td style={td}>{mac}</td>
+                  <td style={td}>{ip}</td>
+                  <td style={td}><button onClick={()=>removeDevice(mac || ip)} style={{color:'#c00'}}>Delete</button></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }
@@ -330,8 +362,8 @@ function DnsTable({showSnack, setLastAction}){
   )
 }
 
-const th = {textAlign:'left', borderBottom:'1px solid #eee', padding:'6px 8px'};
-const td = {padding:'6px 8px', borderBottom:'1px solid #fafafa'};
+const th = {textAlign:'left', borderBottom:'1px solid #eee', padding:'6px 8px', whiteSpace:'nowrap'};
+const td = {padding:'6px 8px', borderBottom:'1px solid #fafafa', wordBreak:'break-all', overflowWrap:'break-word'};
 
 function setShowSnackLocal(showSnack, msg){ if(typeof showSnack === 'function') showSnack(msg); }
 
