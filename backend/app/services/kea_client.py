@@ -11,11 +11,38 @@ class KeaClient:
         self.client = httpx.Client(base_url=self.base_url, timeout=5.0)
 
     def list_leases(self):
+        # Try control-agent leases-get forwarded to dhcp4; if unsupported, fall back to reading static reservations
         try:
             r = self.client.post("/commands", json={"command": "leases-get", "service": ["dhcp4"]})
             if r.status_code == 200:
-                return r.json()
-            return {"error": r.text}
+                resp = r.json()
+                # expected shape: [ { "arguments": { "leases": [...] }, "result": 0 } ]
+                if isinstance(resp, list) and resp and isinstance(resp[0], dict) and resp[0].get("result") == 0:
+                    args = resp[0].get("arguments", {})
+                    if "leases" in args:
+                        return args["leases"]
+                    return resp
+            # if we get here, leases-get is not supported or returned unexpected result -> fallthrough to fallback
+        except Exception:
+            pass
+
+        # Fallback: return configured static reservations from Dhcp4 config (not dynamic leases)
+        try:
+            r2 = self.client.post("/commands", json={"command": "config-get", "service": ["dhcp4"], "arguments": {}})
+            if r2.status_code == 200:
+                cfg = r2.json()
+                if isinstance(cfg, list) and cfg and isinstance(cfg[0], dict):
+                    dhcp4 = cfg[0].get("arguments", {}).get("Dhcp4", {})
+                    reservations = []
+                    for subnet in dhcp4.get("subnet4", []):
+                        for r_item in subnet.get("reservations", []):
+                            reservations.append({
+                                "hw-address": r_item.get("hw-address"),
+                                "ip-address": r_item.get("ip-address"),
+                                "hostname": r_item.get("hostname")
+                            })
+                    return reservations
+            return {"error": "leases-get not supported and failed to read reservations"}
         except Exception as e:
             return {"error": str(e)}
 
