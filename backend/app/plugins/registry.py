@@ -52,5 +52,6 @@ class PluginRegistry:
 
 
 def get_registry():
-    kea = KeaClient()
+    kea_url = os.getenv("KEA_REST_URL", "http://kea:8080")
+    kea = KeaClient(base_url=kea_url)
     return PluginRegistry(kea)
