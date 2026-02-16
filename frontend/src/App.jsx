@@ -218,12 +218,13 @@ function DeviceList({showSnack, setLastAction}){
   const [devices, setDevices] = React.useState([]);
   useEffect(()=>{ fetch('/api/devices').then(r=>r.json()).then(data=> setDevices(Array.isArray(data) ? data : (data && Array.isArray(data.leases) ? data.leases : []))).catch(()=>setDevices([])); },[]);
 
-  const removeDevice = async (id)=>{
-    if(!confirm('Remove device? This will delete any reservation.')) return;
+  const removeDevice = async (identifier)=>{
+    const id = identifier;
+    if(!confirm(`Remove device ${id}? This will delete any reservation.`)) return;
     try{
-      const r = await fetch(`/api/devices/${id}`, {method:'DELETE'});
+      const r = await fetch(`/api/devices/${encodeURIComponent(id)}`, {method:'DELETE'});
       if(r.ok){
-        setDevices(d=> Array.isArray(d) ? d.filter(x=>x.id!==id) : []);
+        setDevices(d=> Array.isArray(d) ? d.filter(x=> (x['hw-address'] || x.mac || x.id || x['ip-address']) !== id) : []);
         setLastAction({type:'delete-device', id});
         setShowSnackLocal(showSnack, 'Device removed');
       } else {
@@ -234,16 +235,27 @@ function DeviceList({showSnack, setLastAction}){
 
   return (
     <div>
-      <ul style={{paddingLeft:18}}>
-        {Array.isArray(devices) && devices.map(d=> (
-          <li key={d.id} style={{marginBottom:6}}>
-            <strong>{d.hostname}</strong> <small style={{color:'#666'}}>{d.mac} • {d.ip}</small>
-            <div style={{marginTop:4}}>
-              <button onClick={()=>removeDevice(d.id)} style={{color:'#c00'}}>Delete</button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <table style={{width:'100%', borderCollapse:'collapse'}}>
+        <thead>
+          <tr><th style={th}>Hostname</th><th style={th}>MAC</th><th style={th}>IP</th><th style={th}>Actions</th></tr>
+        </thead>
+        <tbody>
+          {Array.isArray(devices) && devices.map(d=> {
+            const mac = d['hw-address'] || d.mac || d.id || '';
+            const ip = d['ip-address'] || d.ip || '';
+            const hostname = d.hostname || d.name || '';
+            const key = mac || ip || hostname;
+            return (
+              <tr key={key}>
+                <td style={td}>{hostname}</td>
+                <td style={td}>{mac}</td>
+                <td style={td}>{ip}</td>
+                <td style={td}><button onClick={()=>removeDevice(mac || ip)} style={{color:'#c00'}}>Delete</button></td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   )
 }
