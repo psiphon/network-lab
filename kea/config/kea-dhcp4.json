@@ -21,9 +21,7 @@
     "control-socket": {
       "socket-type": "unix",
       "socket-name": "/tmp/kea-admin.sock"
-    }
-  },
-  "Logging": {
+    },
     "loggers": [
       {
         "name": "kea",
