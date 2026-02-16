@@ -12,7 +12,7 @@ class KeaClient:
 
     def list_leases(self):
         try:
-            r = self.client.post("/commands", json={"command": "leases-get"})
+            r = self.client.post("/commands", json={"command": "leases-get", "service": ["dhcp4"]})
             if r.status_code == 200:
                 return r.json()
             return {"error": r.text}
