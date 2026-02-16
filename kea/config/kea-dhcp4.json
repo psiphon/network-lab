@@ -20,7 +20,7 @@
     ],
     "control-socket": {
       "socket-type": "unix",
-      "socket-path": "/tmp/kea-admin.sock"
+      "socket-name": "/tmp/kea-admin.sock"
     }
   },
   "Logging": {
