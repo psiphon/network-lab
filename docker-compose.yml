@@ -47,14 +47,11 @@ services:
     build: ./frontend
     container_name: home-lab-frontend
     ports:
-      - "0.0.0.0:3000:3000"
-    volumes:
-      - ./frontend:/usr/src/app
-      - /usr/src/app/node_modules
+      - "0.0.0.0:80:80"
     restart: unless-stopped
 
   ml-llm:
-    image: ghcr.io/huggingface/text-generation-inference:latest
+    image: alpine:3.18
     container_name: ml-llm
     ports:
       - "0.0.0.0:8001:8000"
@@ -62,7 +59,8 @@ services:
       - ./models:/models
       - ./infrastructure/logs:/var/log/home_lab
     environment:
-      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_VISIBLE_DEVICES=none
       - CUDA_VISIBLE_DEVICES=
+    command: ["sleep","infinity"]
     restart: unless-stopped
 
