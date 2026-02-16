@@ -6,10 +6,15 @@ LOG_PATH = "/var/log/home_lab/pihole-client.log"
 
 
 class PiholeClient:
-    def __init__(self, base_url: str = "http://127.0.0.1", api_token: str = None):
+    def __init__(self, base_url: str = "http://pihole", api_token: str = None):
         self.base_url = base_url.rstrip('/')
         self.api_token = api_token or os.getenv('PIHOLE_API_TOKEN')
         self.client = httpx.Client(timeout=10.0)
+        # best-effort: ensure log directory exists to avoid failures when writing logs
+        try:
+            os.makedirs(os.path.dirname(LOG_PATH), exist_ok=True)
+        except Exception:
+            pass
 
     def _endpoint(self, path: str = '/admin/api.php') -> str:
         return f"{self.base_url}{path}"
@@ -23,12 +28,18 @@ class PiholeClient:
             params['token'] = self.api_token
         try:
             r = self.client.post(self._endpoint('/admin/api.php'), data=params)
-            with open(LOG_PATH, 'a', encoding='utf-8') as f:
-                f.write(json.dumps({"action": "add_a_record", "params": params, "status": r.status_code}) + "\n")
+            try:
+                with open(LOG_PATH, 'a', encoding='utf-8') as f:
+                    f.write(json.dumps({"action": "add_a_record", "params": params, "status": r.status_code}) + "\n")
+            except Exception:
+                pass
             return r.json() if r.status_code == 200 else {"error": r.text}
         except Exception as e:
-            with open(LOG_PATH, 'a', encoding='utf-8') as f:
-                f.write(json.dumps({"action": "add_a_record", "error": str(e)}) + "\n")
+            try:
+                with open(LOG_PATH, 'a', encoding='utf-8') as f:
+                    f.write(json.dumps({"action": "add_a_record", "error": str(e)}) + "\n")
+            except Exception:
+                pass
             return {"error": str(e)}
 
     def delete_record(self, hostname: str):
@@ -37,10 +48,16 @@ class PiholeClient:
             params['token'] = self.api_token
         try:
             r = self.client.post(self._endpoint('/admin/api.php'), data=params)
-            with open(LOG_PATH, 'a', encoding='utf-8') as f:
-                f.write(json.dumps({"action": "delete_record", "params": params, "status": r.status_code}) + "\n")
+            try:
+                with open(LOG_PATH, 'a', encoding='utf-8') as f:
+                    f.write(json.dumps({"action": "delete_record", "params": params, "status": r.status_code}) + "\n")
+            except Exception:
+                pass
             return r.json() if r.status_code == 200 else {"error": r.text}
         except Exception as e:
-            with open(LOG_PATH, 'a', encoding='utf-8') as f:
-                f.write(json.dumps({"action": "delete_record", "error": str(e)}) + "\n")
+            try:
+                with open(LOG_PATH, 'a', encoding='utf-8') as f:
+                    f.write(json.dumps({"action": "delete_record", "error": str(e)}) + "\n")
+            except Exception:
+                pass
             return {"error": str(e)}
