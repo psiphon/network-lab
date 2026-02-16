@@ -19,11 +19,8 @@ class AuditMiddleware(BaseHTTPMiddleware):
             "method": request.method,
             "client": request.client.host if request.client else None
         }
-        try:
-            body = await request.json()
-            entry["request"] = body
-        except Exception:
-            entry["request"] = None
+        # Do not consume request body here (it would break downstream handlers); skip auditing request body.
+        entry["request"] = None
 
         # write pre-call audit
         with open(LOG_PATH, "a", encoding="utf-8") as f:

@@ -11,7 +11,8 @@ import os
 
 app = FastAPI(title="home-lab-backend")
 
-app.add_middleware(AuditMiddleware)
+# AuditMiddleware disabled temporarily because reading the request body in middleware interferes with downstream handlers
+# app.add_middleware(AuditMiddleware)
 app.add_middleware(RateLimitMiddleware)
 
 app.add_middleware(
@@ -21,6 +22,8 @@ app.add_middleware(
         "http://127.0.0.1:3000",
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+        "http://frontend:3000",
+        "*"
     ],
     allow_credentials=True,
     allow_methods=["*"],

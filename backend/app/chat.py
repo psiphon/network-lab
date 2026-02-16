@@ -33,10 +33,9 @@ def load_template(key: str) -> str:
 
 
 @router.post('/')
-async def chat(request: Request):
-    body = await request.json()
-    text = body.get('text')
-    actor = body.get('actor', 'user')
+async def chat(payload: dict):
+    text = payload.get('text')
+    actor = payload.get('actor', 'user')
     if not text:
         raise HTTPException(status_code=400, detail='missing text')
 
@@ -68,7 +67,10 @@ async def chat(request: Request):
     async with httpx.AsyncClient() as client:
         payload = {"inputs": prompt}
         try:
-            r = await client.post(LLM_ENDPOINT + '/generate', json=payload, timeout=30.0)
+            r = await client.post(LLM_ENDPOINT + '/generate', json=payload, timeout=5.0)
+        except httpx.TimeoutException as e:
+            # LLM didn't respond in a timely manner
+            raise HTTPException(status_code=504, detail='LLM endpoint timeout')
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))
 
