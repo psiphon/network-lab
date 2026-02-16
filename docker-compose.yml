@@ -3,7 +3,8 @@ services:
   kea:
     image: tr3g0r/kea-dhcp:latest
     container_name: kea
-    network_mode: "host"
+    ports:
+      - "8080:8080"
     volumes:
       - ./kea/config:/etc/kea
       - ./kea/lib:/var/lib/kea
@@ -18,7 +19,7 @@ services:
     ports:
       - "53535:53/tcp"
       - "53535:53/udp"
-      - "8080:80"
+      - "8081:80"
     env_file:
       - ./infrastructure/.env
     environment:
@@ -47,7 +48,7 @@ services:
     build: ./frontend
     container_name: home-lab-frontend
     ports:
-      - "0.0.0.0:80:80"
+      - "0.0.0.0:3000:80"
     restart: unless-stopped
 
   ml-llm:
@@ -58,9 +59,15 @@ services:
     volumes:
       - ./models:/models
       - ./infrastructure/logs:/var/log/home_lab
-    environment:
-      - NVIDIA_VISIBLE_DEVICES=none
-      - CUDA_VISIBLE_DEVICES=
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities: [gpu]
+              count: all # or a specific number/device ID
+    # environment:
+    #   - NVIDIA_VISIBLE_DEVICES=none
+    #   - CUDA_VISIBLE_DEVICES=
     command: ["sleep","infinity"]
     restart: unless-stopped
 

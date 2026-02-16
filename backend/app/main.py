@@ -31,7 +31,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-KEA_URL = os.getenv("KEA_REST_URL", "http://127.0.0.1:8080")
+KEA_URL = os.getenv("KEA_REST_URL", "http://kea:8080")
 kea = KeaClient(base_url=KEA_URL)
 
 app.include_router(orchestrator_router, prefix="/api/orchestrate", tags=["orchestrator"], dependencies=[Depends(require_api_key)])
