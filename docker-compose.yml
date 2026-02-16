@@ -67,5 +67,5 @@ services:
           devices:
             - capabilities: [gpu]
     restart: unless-stopped
-    command: ["--model-id", "/models"]
+    command: ["--model-id", "/models/HuggingFaceTB_SmolLM3-3B"]
 
