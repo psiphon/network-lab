@@ -63,5 +63,6 @@ services:
       - NVIDIA_VISIBLE_DEVICES=none
       - CUDA_VISIBLE_DEVICES=
     restart: unless-stopped
-    command: ["--model-id", "gpt2"]
+    entrypoint: /usr/src/.venv/bin/text-generation-server
+    command: ["serve", "gpt2", "--no-sharded", "--json-output"]
 
