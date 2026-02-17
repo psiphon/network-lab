@@ -60,7 +60,8 @@ services:
       - ./models:/models
       - ./infrastructure/logs:/var/log/home_lab
     environment:
-      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_VISIBLE_DEVICES=none
+      - CUDA_VISIBLE_DEVICES=
     deploy:
       resources:
         reservations:
