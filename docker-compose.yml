@@ -62,11 +62,6 @@ services:
     environment:
       - NVIDIA_VISIBLE_DEVICES=none
       - CUDA_VISIBLE_DEVICES=
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - capabilities: [gpu]
     restart: unless-stopped
     command: ["--model-id", "gpt2"]
 
