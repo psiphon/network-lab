@@ -62,6 +62,8 @@ services:
     environment:
       - NVIDIA_VISIBLE_DEVICES=none
       - CUDA_VISIBLE_DEVICES=
+      - ATTENTION=paged
+      - PREFIX_CACHING=0
     restart: unless-stopped
     entrypoint: /usr/src/.venv/bin/text-generation-server
     command: ["serve", "gpt2", "--no-sharded", "--json-output"]
