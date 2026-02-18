@@ -10,7 +10,7 @@ from app.mcp.template import render_template
 
 router = APIRouter()
 
-LLM_ENDPOINT = os.getenv('LLM_ENDPOINT', 'http://127.0.0.1:8001')
+LLM_ENDPOINT = os.getenv('LLM_ENDPOINT', 'http://ml-llm:80')
 LOG_PATH = '/var/log/home_lab/orchestrator-audit.log'
 
 
