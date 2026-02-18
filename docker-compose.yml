@@ -52,7 +52,7 @@ services:
     restart: unless-stopped
 
   ml-llm:
-    image: ghcr.io/huggingface/text-generation-inference:latest
+    build: ./ml/model-runner
     container_name: ml-llm
     ports:
       - "0.0.0.0:8001:80"
@@ -60,11 +60,26 @@ services:
       - ./models:/models
       - ./infrastructure/logs:/var/log/home_lab
     environment:
-      - NVIDIA_VISIBLE_DEVICES=none
-      - CUDA_VISIBLE_DEVICES=
-      - ATTENTION=paged
-      - PREFIX_CACHING=0
+      - MODEL_PATH=/models/HuggingFaceTB_SmolLM3-3B
     restart: unless-stopped
-    entrypoint: /usr/src/.venv/bin/text-generation-server
-    command: ["serve", "gpt2", "--no-sharded", "--json-output"]
 
+
+  # ml-llm-cuda:
+  #   build: ./ml/vllm
+  #   container_name: ml-llm
+  #   ports:
+  #     - "0.0.0.0:8001:80"
+  #   volumes:
+  #     - ./models:/models
+  #     - ./infrastructure/logs:/var/log/home_lab
+  #   env_file:
+  #     - ./infrastructure/.env
+  #   deploy:
+  #     resources:
+  #       reservations:
+  #         devices:
+  #           - driver: nvidia
+  #             count: all # or specify a number, e.g., '1'
+  #             capabilities: [gpu]
+  #   restart: unless-stopped
+  #   command: ["vllm", "serve", "--host", "0.0.0.0", "--port", "80", "--model", "${MODEL_ID}"]

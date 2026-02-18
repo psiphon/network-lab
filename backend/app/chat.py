@@ -82,29 +82,6 @@ async def chat(payload: dict):
         else:
             generated = json.dumps(llm_out)
 
-        # Detect and correct common 'echo the prompt' behavior from some servers
-        try:
-            gen_trim = generated.strip()
-            prompt_trim = prompt.strip()
-            # Prefer extracting text after the user's input if present (many models echo the prompt and then append the answer)
-            user_idx = gen_trim.rfind(text.strip()) if text and isinstance(text, str) else -1
-            if user_idx != -1:
-                tail = gen_trim[user_idx + len(text.strip()):].strip()
-                if tail:
-                    generated = tail
-                else:
-                    generated = ""
-            else:
-                # Fallback: if the prompt appears verbatim, extract trailing portion
-                prompt_idx = gen_trim.find(prompt_trim)
-                if prompt_idx != -1 and len(gen_trim) > prompt_idx + len(prompt_trim):
-                    tail = gen_trim[prompt_idx + len(prompt_trim):].strip()
-                    if tail:
-                        generated = tail
-                # If still empty, leave as-is (the caller will handle empty responses)
-        except Exception:
-            pass
-
     # Post-process model output, call plugins if model returned JSON intent, and return structured messages
     try:
         intent = json.loads(generated)
