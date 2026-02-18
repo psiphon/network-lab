@@ -63,24 +63,84 @@ async def chat(payload: dict):
             'User: ' + text
         )
 
-    # Call LLM (non-streaming) and then stream results to client while detecting a tool-call JSON
-    async with httpx.AsyncClient() as client:
-        payload = {"inputs": prompt, "parameters": {"max_new_tokens": 256, "temperature": 0.2}}
+    # Call LLM using OpenAI-compatible endpoints (try several common paths)
+    def _extract_text(resp_json):
         try:
-            r = await client.post(LLM_ENDPOINT + '/generate', json=payload, timeout=30.0)
-        except httpx.TimeoutException as e:
-            # LLM didn't respond in a timely manner
-            raise HTTPException(status_code=504, detail='LLM endpoint timeout')
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=str(e))
+            if isinstance(resp_json, dict):
+                if 'generated_text' in resp_json:
+                    return resp_json['generated_text']
+                if 'choices' in resp_json and isinstance(resp_json['choices'], list) and len(resp_json['choices'])>0:
+                    c = resp_json['choices'][0]
+                    if isinstance(c, dict):
+                        if 'text' in c:
+                            return c['text']
+                        if 'message' in c:
+                            m = c['message']
+                            if isinstance(m, dict):
+                                if 'content' in m:
+                                    if isinstance(m['content'], str):
+                                        return m['content']
+                                    if isinstance(m['content'], list):
+                                        parts = []
+                                        for it in m['content']:
+                                            if isinstance(it, dict) and 'text' in it:
+                                                parts.append(it['text'])
+                                            elif isinstance(it, str):
+                                                parts.append(it)
+                                        return ''.join(parts)
+                if 'output' in resp_json:
+                    out = resp_json['output']
+                    if isinstance(out, list) and len(out)>0:
+                        first = out[0]
+                        if isinstance(first, dict) and 'content' in first:
+                            content = first['content']
+                            if isinstance(content, list):
+                                parts = []
+                                for it in content:
+                                    if isinstance(it, dict) and 'text' in it:
+                                        parts.append(it['text'])
+                                    elif isinstance(it, str):
+                                        parts.append(it)
+                                return ''.join(parts)
+                            if isinstance(content, str):
+                                return content
+        except Exception:
+            pass
+        try:
+            return json.dumps(resp_json)
+        except Exception:
+            return ''
 
-        llm_out = r.json()
-        if isinstance(llm_out, dict) and 'generated_text' in llm_out:
-            generated = llm_out['generated_text']
-        elif isinstance(llm_out, list) and len(llm_out) > 0 and 'generated_text' in llm_out[0]:
-            generated = llm_out[0]['generated_text']
-        else:
-            generated = json.dumps(llm_out)
+    async def fetch_llm(prompt, max_new_tokens=256, temperature=0.2):
+        async with httpx.AsyncClient() as client:
+            endpoints = [
+                ('/responses', {'model': os.getenv('MODEL_NAME','smollm'), 'input': prompt, 'max_new_tokens': max_new_tokens, 'temperature': temperature}),
+                ('/v1/responses', {'model': os.getenv('MODEL_NAME','smollm'), 'input': prompt, 'max_new_tokens': max_new_tokens, 'temperature': temperature}),
+                ('/chat/completions', {'model': os.getenv('MODEL_NAME','smollm'), 'messages':[{'role':'user','content':prompt}], 'max_tokens': max_new_tokens, 'temperature': temperature}),
+                ('/v1/chat/completions', {'model': os.getenv('MODEL_NAME','smollm'), 'messages':[{'role':'user','content':prompt}], 'max_tokens': max_new_tokens, 'temperature': temperature}),
+                ('/completions', {'prompt': prompt, 'max_tokens': max_new_tokens, 'temperature': temperature}),
+                ('/generate', {'inputs': prompt, 'parameters': {'max_new_tokens': max_new_tokens, 'temperature': temperature}}),
+            ]
+            for suffix, payload in endpoints:
+                url = LLM_ENDPOINT.rstrip('/') + suffix
+                try:
+                    r = await client.post(url, json=payload, timeout=30.0)
+                    if r.status_code >= 400:
+                        continue
+                    resp_json = r.json()
+                    text = _extract_text(resp_json)
+                    if text:
+                        return text
+                except Exception:
+                    continue
+            raise HTTPException(status_code=502, detail='LLM endpoint failed')
+
+    try:
+        generated = await fetch_llm(prompt, max_new_tokens=256, temperature=0.2)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
     # Post-process model output, call plugins if model returned JSON intent, and return structured messages
     try:

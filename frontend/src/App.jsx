@@ -192,32 +192,19 @@ function ChatPanel({showSnack, setLastAction}){
         body: JSON.stringify({text: input, actor: 'web'})
       });
 
-      if(!resp.body){
-        setMessages(m=>[...m, {role:'assistant', text: 'No response body from server'}]);
-        setStreaming(false);
-        return;
+      const data = await resp.json();
+      if(Array.isArray(data)){
+        const mapped = data.map(m => ({role: m.role, text: m.content || m.text || ''}));
+        setMessages(m=>[...m, ...mapped]);
+      } else if(data && data.generated_text){
+        setMessages(m=>[...m, {role:'assistant', text: data.generated_text}]);
+      } else if(data && data.choices && data.choices.length>0){
+        const ch = data.choices[0];
+        const assistantText = ch.text || (ch.message && ch.message.content) || JSON.stringify(ch);
+        setMessages(m=>[...m, {role:'assistant', text: assistantText}]);
+      } else {
+        setMessages(m=>[...m, {role:'assistant', text: JSON.stringify(data)}]);
       }
-
-      const reader = resp.body.getReader();
-      const decoder = new TextDecoder();
-      let assistantText = '';
-
-      while(true){
-        const {done, value} = await reader.read();
-        if(done) break;
-        const chunk = decoder.decode(value, {stream:true});
-        assistantText += chunk;
-        setMessages(m=>{
-          const copy = m.slice();
-          if(copy.length>0 && copy[copy.length-1].role==='assistant'){
-            copy[copy.length-1] = {role:'assistant', text: assistantText};
-          } else {
-            copy.push({role:'assistant', text: assistantText});
-          }
-          return copy;
-        });
-      }
-
     }catch(e){
       setMessages(m=>[...m, {role:'assistant', text: 'Chat error: '+String(e)}]);
     }
