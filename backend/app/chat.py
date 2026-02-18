@@ -65,9 +65,9 @@ async def chat(payload: dict):
 
     # Call LLM (non-streaming) and then stream results to client while detecting a tool-call JSON
     async with httpx.AsyncClient() as client:
-        payload = {"inputs": prompt}
+        payload = {"inputs": prompt, "parameters": {"max_new_tokens": 256, "temperature": 0.2}}
         try:
-            r = await client.post(LLM_ENDPOINT + '/generate', json=payload, timeout=5.0)
+            r = await client.post(LLM_ENDPOINT + '/generate', json=payload, timeout=30.0)
         except httpx.TimeoutException as e:
             # LLM didn't respond in a timely manner
             raise HTTPException(status_code=504, detail='LLM endpoint timeout')
@@ -81,6 +81,19 @@ async def chat(payload: dict):
             generated = llm_out[0]['generated_text']
         else:
             generated = json.dumps(llm_out)
+
+        # Detect and correct common 'echo the prompt' behavior from some servers
+        try:
+            gen_trim = generated.strip()
+            prompt_trim = prompt.strip()
+            if gen_trim == prompt_trim or gen_trim.startswith(prompt_trim):
+                tail = generated[len(prompt):].strip() if len(generated) > len(prompt) else ''
+                if tail:
+                    generated = tail
+                else:
+                    generated = "Sorry, the model returned no generated text. Please try again."
+        except Exception:
+            pass
 
     async def event_stream():
         # Stream model text in chunks

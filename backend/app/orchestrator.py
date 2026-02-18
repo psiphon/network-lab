@@ -38,7 +38,7 @@ async def orchestrate(req: OrchestrateRequest):
     try:
         # Call LLM endpoint (assumes text-generation-inference style)
         async with httpx.AsyncClient() as client:
-            payload = {"inputs": prompt}
+            payload = {"inputs": prompt, "parameters": {"max_new_tokens": 256, "temperature": 0.2}}
             r = await client.post(LLM_ENDPOINT + '/generate', json=payload, timeout=30.0)
             llm_out = r.json()
             # Extract text from several possible response formats
@@ -48,6 +48,22 @@ async def orchestrate(req: OrchestrateRequest):
                 parsed = llm_out[0]['generated_text']
             else:
                 parsed = json.dumps(llm_out)
+
+            # Detect if the model echoed the prompt; try to extract trailing JSON or fail quickly
+            try:
+                parsed_trim = parsed.strip()
+                prompt_trim = prompt.strip()
+                if parsed_trim == prompt_trim or parsed_trim.startswith(prompt_trim):
+                    tail = parsed[len(prompt):].strip() if len(parsed) > len(prompt) else ''
+                    if tail:
+                        parsed = tail
+                    else:
+                        raise HTTPException(status_code=502, detail='LLM echoed prompt; no generated output')
+            except HTTPException:
+                raise
+            except Exception:
+                # proceed to parsing attempt
+                pass
 
         # Try to parse returned JSON
         try:
