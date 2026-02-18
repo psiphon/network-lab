@@ -51,17 +51,9 @@ services:
       - "0.0.0.0:3000:80"
     restart: unless-stopped
 
+models:
   ai_model:
-    image: ai/smollm2
-    container_name: ai_model
-    ports:
-      - "0.0.0.0:8001:80"
-    volumes:
-      - ./models:/models
-      - ./infrastructure/logs:/var/log/home_lab
-    environment:
-      - MODEL_PATH=/models/HuggingFaceTB_SmolLM3-3B
-    restart: unless-stopped
+    model: ai/smollm2
 
 
   # ml-llm-cuda:
