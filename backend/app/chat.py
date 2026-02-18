@@ -86,12 +86,22 @@ async def chat(payload: dict):
         try:
             gen_trim = generated.strip()
             prompt_trim = prompt.strip()
-            if gen_trim == prompt_trim or gen_trim.startswith(prompt_trim):
-                tail = generated[len(prompt):].strip() if len(generated) > len(prompt) else ''
+            # Prefer extracting text after the user's input if present (many models echo the prompt and then append the answer)
+            user_idx = gen_trim.rfind(text.strip()) if text and isinstance(text, str) else -1
+            if user_idx != -1:
+                tail = gen_trim[user_idx + len(text.strip()):].strip()
                 if tail:
                     generated = tail
                 else:
-                    generated = "Sorry, the model returned no generated text. Please try again."
+                    generated = ""
+            else:
+                # Fallback: if the prompt appears verbatim, extract trailing portion
+                prompt_idx = gen_trim.find(prompt_trim)
+                if prompt_idx != -1 and len(gen_trim) > prompt_idx + len(prompt_trim):
+                    tail = gen_trim[prompt_idx + len(prompt_trim):].strip()
+                    if tail:
+                        generated = tail
+                # If still empty, leave as-is (the caller will handle empty responses)
         except Exception:
             pass
 
