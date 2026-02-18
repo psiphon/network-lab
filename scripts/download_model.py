@@ -36,8 +36,7 @@ def main():
         'repo_id': args.repo_id,
         'revision': args.revision,
         'cache_dir': None,
-        'local_dir': dest_path,
-        'use_auth_token': token,
+        'local_dir': dest_path
     }.items() if v is not None}
 
     try:

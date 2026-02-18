@@ -1,0 +1,12 @@
+infrastructure/.env
+blah
+**/__pycache__*
+infrastructure/logs/*.log
+infrastructure/logs/*.lock
+pi-hole/etc-pihole/config_backups/pihole.toml.1
+pi-hole/etc-pihole/config_backups/pihole.toml.2
+pi-hole/etc-pihole/config_backups/pihole.toml.3
+pi-hole/etc-pihole/dhcp.leases
+models/**
+pi-hole/**
+backend/.env

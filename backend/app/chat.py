@@ -11,7 +11,7 @@ from app.mcp.template import render_template
 
 router = APIRouter()
 
-LLM_ENDPOINT = os.getenv('LLM_ENDPOINT', 'http://ml-llm:80')
+LLM_ENDPOINT = os.getenv('LLM_ENDPOINT', 'http://ai_model:80')
 LOG_PATH = '/var/log/home_lab/chat-audit.log'
 TEMPLATE_PATH = os.path.join(os.path.dirname(__file__), 'mcp', 'prompt_templates.json')
 

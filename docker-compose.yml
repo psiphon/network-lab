@@ -51,9 +51,9 @@ services:
       - "0.0.0.0:3000:80"
     restart: unless-stopped
 
-  ml-llm:
-    build: ./ml/model-runner
-    container_name: ml-llm
+  ai_model:
+    image: ai/smollm2
+    container_name: ai_model
     ports:
       - "0.0.0.0:8001:80"
     volumes:
