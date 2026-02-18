@@ -95,58 +95,55 @@ async def chat(payload: dict):
         except Exception:
             pass
 
-    async def event_stream():
-        # Stream model text in chunks
-        for chunk in _stream_text(generated):
-            yield chunk
+    # Post-process model output, call plugins if model returned JSON intent, and return structured messages
+    try:
+        intent = json.loads(generated)
+    except Exception:
+        intent = None
 
-        # After streaming text, if model returned a JSON intent, attempt to parse and call plugin
-        try:
-            intent = json.loads(generated)
-        except Exception:
-            intent = None
+    tool_msg = None
+    if intent and 'plugin' in intent and 'action' in intent:
+        registry = get_registry()
+        plugin = intent.get('plugin')
+        action = intent.get('action')
+        params = intent.get('params', {})
 
-        if intent and 'plugin' in intent and 'action' in intent:
-            registry = get_registry()
-            plugin = intent.get('plugin')
-            action = intent.get('action')
-            params = intent.get('params', {})
-
-            # Validate params against plugin manifest schema if available
-            plugin_meta = registry.plugins.get(plugin)
-            valid = True
-            validation_error = None
-            if plugin_meta:
-                # find action schema
-                action_schema = None
-                for a in plugin_meta.get('actions', []):
-                    if a.get('name') == action:
-                        action_schema = a.get('schema')
-                        break
-                if action_schema:
-                    try:
-                        validate(instance=params, schema=action_schema)
-                    except ValidationError as ve:
-                        valid = False
-                        validation_error = str(ve)
-
-            with open(LOG_PATH, 'a', encoding='utf-8') as f:
-                f.write(json.dumps({'timestamp': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'request_id': request_id, 'intent': intent, 'valid': valid}) + '\n')
-
-            if not valid:
-                # stream validation error as tool result
-                yield '\n==TOOL_RESULT==\n'
-                yield json.dumps({'error': 'validation_failed', 'detail': validation_error})
-            else:
+        # Validate params against plugin manifest schema if available
+        plugin_meta = registry.plugins.get(plugin)
+        valid = True
+        validation_error = None
+        if plugin_meta:
+            action_schema = None
+            for a in plugin_meta.get('actions', []):
+                if a.get('name') == action:
+                    action_schema = a.get('schema')
+                    break
+            if action_schema:
                 try:
-                    result = registry.call(plugin, action, params)
-                except Exception as e:
-                    result = {'error': str(e)}
+                    validate(instance=params, schema=action_schema)
+                except ValidationError as ve:
+                    valid = False
+                    validation_error = str(ve)
 
-                # Stream a separator and the tool result as JSON
-                yield '\n==TOOL_RESULT==\n'
-                yield json.dumps({'plugin': plugin, 'action': action, 'result': result})
-                with open(LOG_PATH, 'a', encoding='utf-8') as f:
-                    f.write(json.dumps({'timestamp': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'request_id': request_id, 'tool_result': result}) + '\n')
+        with open(LOG_PATH, 'a', encoding='utf-8') as f:
+            f.write(json.dumps({'timestamp': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'request_id': request_id, 'intent': intent, 'valid': valid}) + '\n')
 
-    return StreamingResponse(event_stream(), media_type='text/plain')
+        if not valid:
+            tool_msg = {'role': 'tool', 'content': json.dumps({'error': 'validation_failed', 'detail': validation_error})}
+        else:
+            try:
+                result = registry.call(plugin, action, params)
+            except Exception as e:
+                result = {'error': str(e)}
+            tool_msg = {'role': 'tool', 'content': json.dumps({'plugin': plugin, 'action': action, 'result': result})}
+            with open(LOG_PATH, 'a', encoding='utf-8') as f:
+                f.write(json.dumps({'timestamp': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'request_id': request_id, 'tool_result': result}) + '\n')
+
+    messages = [
+        {'role': 'user', 'content': text},
+        {'role': 'assistant', 'content': generated}
+    ]
+    if tool_msg:
+        messages.append(tool_msg)
+
+    return messages
